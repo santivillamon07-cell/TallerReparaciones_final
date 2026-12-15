@@ -1,0 +1,12 @@
+using TallerReparaciones.Logic;
+using Microsoft.AspNetCore.Authentication.Cookies;
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddControllersWithViews(o => o.Filters.Add(new Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryTokenAttribute()));
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(o => o.LoginPath = "/Home/Login");
+builder.Services.AddAuthorization();
+builder.Services.AddScoped<TallerService>();
+var app = builder.Build();
+await TallerService.InitializeAsync(app.Configuration, app.Environment.ContentRootPath);
+app.UseStaticFiles(); app.UseRouting(); app.UseAuthentication(); app.UseAuthorization();
+app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
+app.Run();

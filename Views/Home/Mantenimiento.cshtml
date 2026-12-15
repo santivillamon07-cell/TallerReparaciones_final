@@ -1,0 +1,118 @@
+@model Pantalla
+@using System.Globalization
+@{
+    var t = Model.Tabla;
+    var x = Model.Edicion;
+    var titulo = t switch { "Tecnicos" => "Técnicos", "DetallesReparacion" => "Detalles de reparación", _ => t };
+    ViewData["Title"] = titulo;
+    string FechaInput(DateTime? d) => d?.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture) ?? "";
+    string FechaVista(DateTime? d) => d?.ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.InvariantCulture) ?? "Pendiente";
+    bool sinRelaciones = (t == "Equipos" && Model.Usuarios.Count == 0)
+        || (t == "Reparaciones" && Model.Equipos.Count == 0)
+        || (t == "Asignaciones" && (Model.Reparaciones.Count == 0 || Model.Tecnicos.Count == 0))
+        || (t == "DetallesReparacion" && Model.Reparaciones.Count == 0);
+}
+<p class="eyebrow">MANTENIMIENTO / CRUD</p>
+<h1>@titulo</h1>
+<p>Agregue, consulte, modifique o elimine registros.</p>
+@if (TempData["Mensaje"] is string mensaje) { <div class="success">@mensaje</div> }
+@if (TempData["Error"] is string error) { <div class="error">@error</div> }
+<section class="card">
+    <h2>@(x.Id > 0 ? "Modificar registro" : "Agregar registro")</h2>
+    @if (sinRelaciones)
+    {
+        <p class="error">Antes de agregar, registre los datos requeridos en las tablas relacionadas.</p>
+    }
+    <form asp-action="Guardar" method="post">
+        <input type="hidden" name="tabla" value="@t" />
+        <input type="hidden" name="Id" value="@x.Id" />
+        <div class="fields">
+            @if (t == "Usuarios" || t == "Tecnicos")
+            {
+                <label>Nombre<input name="Nombre" value="@x.Nombre" required maxlength="100" /></label>
+            }
+            @if (t == "Usuarios")
+            {
+                <label>Correo electrónico<input name="CorreoElectronico" value="@x.CorreoElectronico" type="email" required maxlength="150" /></label>
+                <label>Teléfono<input name="Telefono" value="@x.Telefono" maxlength="20" /></label>
+            }
+            @if (t == "Tecnicos")
+            {
+                <label>Especialidad<input name="Especialidad" value="@x.Especialidad" required maxlength="150" /></label>
+            }
+            @if (t == "Equipos")
+            {
+                <label>Tipo de equipo<input name="TipoEquipo" value="@x.TipoEquipo" required maxlength="100" /></label>
+                <label>Modelo<input name="Modelo" value="@x.Modelo" required maxlength="150" /></label>
+                <label>Usuario<select name="UsuarioID" required><option value="">Seleccione</option>
+                    @foreach (var u in Model.Usuarios) { <option value="@u.Id" selected="@(u.Id == x.UsuarioID)">@u.Nombre (#@u.Id)</option> }
+                </select></label>
+            }
+            @if (t == "Reparaciones")
+            {
+                <label>Equipo<select name="EquipoID" required><option value="">Seleccione</option>
+                    @foreach (var e in Model.Equipos) { <option value="@e.Id" selected="@(e.Id == x.EquipoID)">#@e.Id - @e.TipoEquipo @e.Modelo</option> }
+                </select></label>
+                <label>Fecha de solicitud<input name="FechaSolicitud" type="datetime-local" step="1" min="1753-01-01T00:00:00" value="@FechaInput(x.FechaSolicitud)" required /></label>
+                <label>Estado<input name="Estado" value="@x.Estado" placeholder="Ej. Pendiente" required maxlength="100" /></label>
+            }
+            @if (t == "Asignaciones" || t == "DetallesReparacion")
+            {
+                <label>Reparación<select name="ReparacionID" required><option value="">Seleccione</option>
+                    @foreach (var r in Model.Reparaciones) { <option value="@r.Id" selected="@(r.Id == x.ReparacionID)">#@r.Id - @r.NombreEquipo (@r.Estado)</option> }
+                </select></label>
+            }
+            @if (t == "Asignaciones")
+            {
+                <label>Técnico<select name="TecnicoID" required><option value="">Seleccione</option>
+                    @foreach (var a in Model.Tecnicos) { <option value="@a.Id" selected="@(a.Id == x.TecnicoID)">@a.Nombre (#@a.Id)</option> }
+                </select></label>
+                <label>Fecha de asignación<input name="FechaAsignacion" type="datetime-local" step="1" min="1753-01-01T00:00:00" value="@FechaInput(x.FechaAsignacion)" required /></label>
+            }
+            @if (t == "DetallesReparacion")
+            {
+                <label>Descripción<textarea name="Descripcion" rows="3" maxlength="400" required>@x.Descripcion</textarea></label>
+                <label>Fecha de inicio<input name="FechaInicio" type="datetime-local" step="1" min="1753-01-01T00:00:00" value="@FechaInput(x.FechaInicio)" required /></label>
+                <label>Fecha de fin (opcional)<input name="FechaFin" type="datetime-local" step="1" min="1753-01-01T00:00:00" value="@FechaInput(x.FechaFin)" /></label>
+            }
+        </div>
+        <button disabled="@sinRelaciones">@(x.Id > 0 ? "Guardar cambios" : "Agregar")</button>
+        <a class="secondary" asp-action="Mantenimiento" asp-route-tabla="@t">Limpiar</a>
+    </form>
+</section>
+<section class="card">
+    <h2>Consultar registros (@Model.Filas.Count)</h2>
+    <div class="tablewrap">
+        <table>
+            <thead><tr><th>ID</th>
+                @if (t == "Usuarios") { <th>Nombre</th><th>Correo</th><th>Teléfono</th> }
+                else if (t == "Tecnicos") { <th>Nombre</th><th>Especialidad</th> }
+                else if (t == "Equipos") { <th>Tipo</th><th>Modelo</th><th>Usuario</th> }
+                else if (t == "Reparaciones") { <th>Equipo</th><th>Fecha de solicitud</th><th>Estado</th> }
+                else if (t == "Asignaciones") { <th>Reparación</th><th>Técnico</th><th>Fecha de asignación</th> }
+                else if (t == "DetallesReparacion") { <th>Reparación</th><th>Descripción</th><th>Fecha de inicio</th><th>Fecha de fin</th> }
+                <th>Acciones</th>
+            </tr></thead>
+            <tbody>
+                @foreach (var r in Model.Filas)
+                {
+                    <tr><td>@r.Id</td>
+                        @if (t == "Usuarios") { <td>@r.Nombre</td><td>@r.CorreoElectronico</td><td>@r.Telefono</td> }
+                        else if (t == "Tecnicos") { <td>@r.Nombre</td><td>@r.Especialidad</td> }
+                        else if (t == "Equipos") { <td>@r.TipoEquipo</td><td>@r.Modelo</td><td>@r.NombreUsuario</td> }
+                        else if (t == "Reparaciones") { <td>#@r.EquipoID - @r.NombreEquipo</td><td>@FechaVista(r.FechaSolicitud)</td><td>@r.Estado</td> }
+                        else if (t == "Asignaciones") { <td>#@r.ReparacionID</td><td>@r.NombreTecnico</td><td>@FechaVista(r.FechaAsignacion)</td> }
+                        else if (t == "DetallesReparacion") { <td>#@r.ReparacionID</td><td class="description">@r.Descripcion</td><td>@FechaVista(r.FechaInicio)</td><td>@FechaVista(r.FechaFin)</td> }
+                        <td class="actions">
+                            <a class="secondary" asp-action="Mantenimiento" asp-route-tabla="@t" asp-route-id="@r.Id">Modificar</a>
+                            <form asp-action="Eliminar" method="post" onsubmit="return confirm('¿Eliminar este registro?');">
+                                <input type="hidden" name="tabla" value="@t" /><input type="hidden" name="id" value="@r.Id" /><button class="danger">Eliminar</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (Model.Filas.Count == 0) { <p>No hay registros todavía.</p> }
+    </div>
+</section>

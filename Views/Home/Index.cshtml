@@ -1,0 +1,12 @@
+@{ViewData["Title"] = "Inicio";}
+<p class="eyebrow">PANEL PRINCIPAL</p>
+<h1>Gestión del taller</h1>
+<p>Administre los registros del sistema de reparaciones.</p>
+<div class="stats">
+    <a class="card" asp-action="Mantenimiento" asp-route-tabla="Usuarios"><span>Usuarios</span><strong>@ViewBag.Usuarios</strong>Administrar →</a>
+    <a class="card" asp-action="Mantenimiento" asp-route-tabla="Tecnicos"><span>Técnicos</span><strong>@ViewBag.Tecnicos</strong>Administrar →</a>
+    <a class="card" asp-action="Mantenimiento" asp-route-tabla="Equipos"><span>Equipos</span><strong>@ViewBag.Equipos</strong>Administrar →</a>
+    <a class="card" asp-action="Mantenimiento" asp-route-tabla="Reparaciones"><span>Reparaciones</span><strong>@ViewBag.Reparaciones</strong>Administrar →</a>
+    <a class="card" asp-action="Mantenimiento" asp-route-tabla="Asignaciones"><span>Asignaciones</span><strong>@ViewBag.Asignaciones</strong>Administrar →</a>
+    <a class="card" asp-action="Mantenimiento" asp-route-tabla="DetallesReparacion"><span>Detalles de reparación</span><strong>@ViewBag.DetallesReparacion</strong>Administrar →</a>
+</div>
